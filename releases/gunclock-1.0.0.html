@@ -1,0 +1,1053 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TxPwxl+XKKe7NHhg1jaDZzwxAnHiUBKJhFVr+uAgqNE=' 'sha256-61AUyc7VArqu8xT5DZnHJQrp28eP5WLj/y8jAyhpkXI=' 'sha256-PZ5hW2rP1xrqRp09JB6vYUQohYSI702U7qS8pelxbiU=' 'sha256-i7MoaZ/aK7+bdsX96xSMxdpu2mPtsPMmtvKjMbHKIzU=' 'sha256-C4vv5dx/7bZKqM3vNi0b8Pb+Jz1mIIM7xxOInU9HX6E='; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>过线簿 · 赛后计时复核</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#15242c;--base:#10252d;--muted:#5d6c75;--green:#006958;--warm:#9b3a10;--line:#d9e1e5;--sun:#deff67;--mono:Consolas,"SFMono-Regular",monospace}
+body{margin:0;font:14px/1.6 "Segoe UI","Microsoft YaHei UI",sans-serif;background:#f2f5f6;color:var(--ink);font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}h1{font-size:28px;letter-spacing:.02em}h2{font-size:19px}h3{font-size:14px;margin:17px 0 9px}small{font-size:12px;font-weight:400;color:var(--muted)}
+[hidden]{display:none!important}button,input,textarea,select{font:inherit;color:inherit;background:white;border:1px solid #c8d4d8;border-radius:7px;padding:8px 12px;min-width:0}
+button,input[type=checkbox],input[type=file],select{cursor:pointer}button{white-space:nowrap;font-weight:550}
+button:disabled{opacity:.45;cursor:default}button:hover:not(:disabled){background:#e5eeed;border-color:#8ba9a4}
+button.text{color:var(--green);font-size:13px;padding:4px 7px;border-color:transparent;background:transparent}
+button.solid{background:var(--green);color:white;border-color:transparent}button.solid:hover:not(:disabled){background:#00493e}
+:is(button,textarea,input,select):focus-visible{outline:3px solid #ff8f41;outline-offset:2px}
+button.bare{border-color:transparent;background:transparent}input[type=checkbox],input[type=radio]{accent-color:#007260}
+input::placeholder,textarea::placeholder{color:#748089}
+.wrap{width:min(1320px,93%);margin:auto}
+.head,.brand,nav,#top,.line,.bar,.between,#boardHead,.filterRow,.pager,footer,.option,.actions,.commit{display:flex;align-items:center;gap:10px}
+.head,#top,.between,#boardHead,.pager,footer,.option{justify-content:space-between}
+header{color:white;background:var(--base)}.head{min-height:70px;gap:14px;flex-wrap:wrap}
+.brand{font-size:21px;letter-spacing:.04em}.brand span{padding-left:14px;border-left:1px solid #567079;font-size:13px;color:#cedeeb;letter-spacing:0}
+.brand svg{height:35px;width:47px;color:var(--sun)}
+nav button{padding:7px 15px;font-weight:500;border-color:#607680;background:none}
+nav button.lime{background:var(--sun);color:var(--ink);font-weight:650;border-color:transparent}
+nav button:hover:not(:disabled){color:var(--ink);background:#fff}
+#top{margin:22px 0 15px;flex-wrap:wrap}.line{gap:13px;flex-wrap:wrap}#demo{background:#fff4d8;color:#7d4b09;font-size:12px;padding:3px 9px;border-radius:4px;border:1px solid #e8d4a2}
+.bar{background:#17353c;color:white;min-height:104px;border-radius:12px;padding:20px 9px;gap:0}
+.bar>div{flex:1;padding:0 22px;border-right:1px solid #405b61;min-width:0}
+.bar span{display:block;color:#d4e2e4;font-size:13px}
+.bar strong{display:block;font:700 32px/1.15 var(--mono);margin-top:6px;letter-spacing:-.05em}
+.bar>div:first-child strong{color:var(--sun)}
+#wavesInfo{flex:1.57;border:none;max-height:85px;overflow:auto}
+.wave{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.wave+.wave{margin-top:5px}.wave span{color:#e2ecef;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wave code{font:15px var(--mono);color:var(--sun)}
+#basis{font-size:13px;color:#41545d;margin:10px 1px 17px}
+#warning,.alert,.warn{font-size:13px;background:#fff2e6;color:#883609;padding:10px 13px;border-radius:6px;overflow-wrap:anywhere}
+#warning{margin-bottom:15px}#workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(360px,1fr);gap:17px;align-items:start}
+.board,.editor{background:white;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 5px #16263604}
+#boardHead{padding:17px 20px 12px}#boardHead span{font-size:13px;color:var(--muted)}
+.filterRow{margin:0 20px 15px;gap:7px}.filterRow input{flex:1}.filterRow :is(select,input){font-size:13px;padding:7px 8px}
+.record{display:grid;grid-template-columns:19% 30% 30% 21%;width:100%;align-items:center;text-align:left;border:none;border-top:1px solid #e5ebee;min-height:69px;gap:0;padding:10px 19px;border-radius:0;font-size:14px;font-weight:500}
+.record>*{min-width:0;padding-right:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.record>*:last-child{text-align:right;padding-right:0}
+.record.heading{min-height:36px;background:#f5f8f9;color:var(--muted);font-size:12px;padding-block:8px}
+.record[aria-current=true]{background:#e8f5f1;box-shadow:inset 4px 0 var(--green)}
+.record:hover:not(:disabled){background:#f2f8f6;border-color:#e5ebee}.record:focus-visible{outline-offset:-3px}
+.record b{font:700 19px/1.25 var(--mono)}.record small{display:block;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.record code{display:block;font:500 15px/1.4 var(--mono);letter-spacing:-.025em}
+.rankStrip{display:flex;align-items:center;gap:4px}.rankStrip i{display:grid;place-items:center;width:25px;height:25px;background:#edf1f3;color:#76838a;border-radius:5px;font:13px var(--mono)}
+.rankStrip .yes{background:#d7eee6;color:#034f40;font-weight:700}.record[aria-current=true] .yes{background:var(--green);color:white}
+.rankText{font-size:13px;font-weight:650;color:var(--green)}
+@media(min-width:631px){.rankStrip+.rankText{display:none}}
+.observation code{white-space:normal}
+.record span:has(>.rankText){white-space:normal;overflow-wrap:anywhere}
+.record b{overflow-wrap:anywhere;white-space:normal}
+.between h2{min-width:0}
+.bar strong{overflow-wrap:anywhere}
+@media(min-width:921px){#rows{max-height:840px;overflow:auto}}
+.pill{display:inline-block;padding:3px 8px;border-radius:5px;background:#f0f3f5;color:#4f6169;font-size:12px}
+.pill.disputed{color:#8f350d;background:#ffe4cf}.pill.blocked{color:#803343;background:#fce6ec}.pill.picked,.pill.equal{background:#d9f4e9;color:#175b47}
+.pager{padding:10px 15px;font-size:12px;color:var(--muted)}.pager button{font-size:13px;padding:4px 9px}
+#unfilter{display:block;margin:10px auto 12px}
+.editor{padding:21px 22px;scroll-margin-top:8px;outline:none}.editor h2{font-size:17px}.editor h2 b{font:700 28px var(--mono);padding-left:7px;overflow-wrap:anywhere}
+#raceInfo,#decision,#editMessage,.option p,.message,footer{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+#raceInfo{margin:5px 0 14px}
+#detailRank{padding:12px 14px;background:#f0f7f4;border-left:3px solid #28a081;font-size:13px;color:#29534c;overflow-wrap:anywhere}
+#detailRank b{font:700 20px var(--mono);color:#065947;padding:0 5px}
+#risks{margin-top:10px}
+.observation{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;border:1px solid var(--line);border-radius:7px;padding:10px 11px;cursor:pointer;background:white}
+.observation+.observation{margin-top:8px}.observation:has(input:checked){border-color:#008673;background:#eff8f5}
+.observation:has(input:disabled){background:#fff6ee;cursor:default}
+.observation input{margin:0;width:16px;height:16px}.observation code{font:16px/1.45 var(--mono);display:block;overflow-wrap:anywhere}
+.observation span{min-width:0;overflow-wrap:anywhere}.observation span:last-child{text-align:right;font-size:13px}
+.observation small{display:block;word-break:break-word}
+#resolve{margin-top:17px;border-top:1px solid var(--line)}#resolve label{display:grid;gap:5px;margin-top:10px;font-size:13px;color:#3b505a}
+#resolve label :is(input,select){width:100%;font-size:14px}.message:not(:empty),#editMessage:not(:empty){margin-top:11px}.error,#editMessage.error,.message.error{color:#ac3119}
+#decide{width:100%;margin-top:13px}#toList{display:none}footer{margin:17px 1px 32px}
+.empty{text-align:center;padding:25px 15px;color:var(--muted)}
+dialog{width:min(590px,94%);max-height:90dvh;padding:23px 25px;border:1px solid var(--line);border-radius:13px;color:var(--ink);box-shadow:0 22px 70px #071e2940}
+dialog::backdrop{background:#0b22335e}dialog button{flex:none}dialog [data-close][aria-label]{font-size:21px;border:none;padding:1px 11px}
+dialog p{font-size:14px;color:#41525b;margin-top:8px;line-height:1.8}dialog .actions{justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+dialog .option{padding-top:14px;border-top:1px solid var(--line);margin-top:16px}.option button{font-size:13px}
+#inputs{width:min(830px,96%)}#sources{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:15px 0}
+.source{min-width:0}.source b{font-size:13.5px}.source textarea{resize:vertical;height:119px;width:100%;font:14px/1.45 var(--mono);padding:9px 11px;display:block;border-radius:6px;background:#f7f9fa;white-space:pre}
+.source input{width:100%;font-size:12px;padding:5px 0;border:0}.source small{display:block;overflow-wrap:anywhere;word-break:break-word}
+.confirm{display:block;font-size:13px;color:#244a4a;background:#eff7f4;padding:9px 12px;border-radius:6px;margin:11px 0}
+#replaceBox,#restoreBox{background:#fff0dc;color:#8a390b}
+#sourceTools{margin-top:12px;flex-wrap:wrap}
+.observation span:last-child{min-width:0;max-width:39vw}
+.observation{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)}
+.record>span:nth-child(2) code{overflow-wrap:anywhere;white-space:normal}
+.record>span:last-child{white-space:normal}
+.pill{max-width:100%;overflow-wrap:anywhere}
+#wavesInfo{overflow-wrap:anywhere}
+.board>h2,#boardHead,.between{overflow-wrap:anywhere}
+@media(max-width:370px){.record{grid-template-columns:18% 33% 23% 26%}.record code{font-size:11.5px}.pill{font-size:10.5px}}
+#details article{border-top:1px solid var(--line);padding:10px 0;margin-top:9px;overflow-wrap:anywhere}#details p{font-size:13px;margin:3px 0}
+@media(max-width:1150px){
+  #workspace{grid-template-columns:minmax(0,1.5fr) minmax(330px,1fr);gap:13px}
+  .bar>div{padding:0 15px}.record{padding-inline:13px;font-size:13px}.filterRow{margin-inline:13px}
+  .rankStrip{gap:2px}.rankStrip i{width:22px;height:23px}.editor{padding-inline:16px}.record code{font-size:14px}
+  .wrap{width:95%}
+}
+@media(max-width:920px){
+  #workspace{grid-template-columns:minmax(0,1fr)}#toList{display:inline-flex}.bar{flex-wrap:wrap;gap:13px 0}
+  .bar>div{flex:1 0 24%}.bar>div:nth-child(4){border-right:none}
+  #wavesInfo{flex:1 0 100%;display:flex;gap:15px;flex-wrap:wrap;border-top:1px solid #405b61;padding-top:9px}
+  .wave+.wave{margin:0}.wave{min-width:0;max-width:100%}#rows{max-height:330px;overflow:auto}
+  #top{margin-top:15px}.record{min-height:59px}.editor{padding:15px 17px}
+}
+@media(max-width:630px){
+  .head{padding:14px 0;gap:12px}.brand{font-size:19px}nav{width:100%;justify-content:space-between;gap:6px}nav button{font-size:13px;padding:7px 10px}
+  h1{font-size:24px}#top{gap:4px;margin:11px 0}.line{gap:7px}.bar{padding:14px 5px;gap:11px 0}
+  .bar>div{padding:0 10px;flex-basis:50%}.bar>div:nth-child(2){border-right:none}
+  .bar strong{font-size:24px}.bar span{font-size:12px}#wavesInfo{gap:3px 12px}.wave code{font-size:12px}
+  .filterRow{flex-wrap:wrap}.filterRow input{flex-basis:100%}.filterRow select{flex:1;padding-inline:6px}
+  .record{grid-template-columns:18% 31% 24% 27%;padding:8px 9px}.record b{font-size:15px}.record code{font-size:12px}
+  .record>*{padding-right:3px}.record small{font-size:11px}.record.heading{font-size:11px}
+  .pill{font-size:11px;padding:3px 5px}.rankStrip{display:none}.rankText{font-size:12px}
+  #rows{max-height:252px}#boardHead{padding:13px 12px 9px}.editor{padding:12px}#sources{grid-template-columns:minmax(0,1fr)}
+  .observation{padding:8px;gap:6px}.observation code{font-size:13px}dialog{padding:16px}
+  dialog button{font-size:13px;padding:7px 9px}dialog .actions{gap:5px}#saved{white-space:normal}
+  #basis,footer{font-size:12px}.editor h2{min-width:0}.editor h2 b{font-size:23px}
+}
+
+</style>
+
+
+
+
+
+</head>
+<body>
+<header><div class="wrap head">
+<div class="brand"><svg viewBox="0 0 56 42" aria-hidden="true"><path d="M1 38 19 4h8L10 38zm13 0L32 4h8L23 38zm13 0L45 4h9L36 38z" fill="currentColor"/><path fill="#fff" d="m36 38 5-10h9l-5 10z"/></svg><b>过线簿</b><span>赛后计时复核</span></div>
+<nav><button class="bare" id="how">规则说明</button><button id="open">录入数据</button><button class="lime" id="handoff">交接与导出 ↓</button></nav>
+</div></header>
+<main class="wrap">
+  <div id="top">
+    <div class="line"><h1>终点复核台</h1><span id="demo">模拟数据</span></div>
+    <div class="line"><button class="text" id="unknown">未归号 0</button><button class="text" id="log">处理记录 0</button></div>
+  </div>
+  <div id="overview" class="bar">
+    <div><span>纳入比较 / 参赛号</span><strong id="nRank"></strong></div>
+    <div><span>有多个候选</span><strong id="nDebate"></strong></div>
+    <div><span>名次会变</span><strong id="nShift"></strong></div>
+    <div><span>暂未纳入</span><strong id="nHold"></strong></div>
+    <div id="wavesInfo"></div>
+  </div>
+  <p id="basis"></p><div id="warning" role="status" hidden></div>
+  <div id="workspace">
+    <section class="board" aria-label="参赛号码列表">
+      <div id="boardHead"><h2>可取名次</h2><span>仅按纳入者比较</span></div>
+      <div class="filterRow">
+        <select id="filter" aria-label="筛选"><option value="all">所有号码</option><option value="disputed">钟点分歧</option><option value="vary">名次会变</option><option value="blocked">待查证</option><option value="single">单条或重记</option><option value="handled">已处理</option></select>
+        <select id="order" aria-label="排列"><option value="best">最好名次优先</option><option value="bib">名单原序</option><option value="wave">按批次</option></select>
+        <input id="query" type="search" maxlength="64" placeholder="查号码或批次" aria-label="查号码或批次">
+      </div>
+      <div class="record heading"><span>号码 · 批次</span><span>发令后用时</span><span id="rankHead">可取名次</span><span>记录状态</span></div>
+      <div id="rows"></div>
+      <div class="pager"><button class="text" id="prev">上一页</button><span id="page"></span><button class="text" id="next">下一页</button></div>
+      <button class="text" id="unfilter">清除筛选</button>
+    </section>
+    <section class="editor" id="editor" tabindex="-1" aria-label="原始记录与人工决定">
+      <div id="panel">
+        <div class="between"><h2>核对 <b id="bib"></b></h2><button class="text" id="toList">回到列表 ↑</button></div>
+        <p id="raceInfo"></p>
+        <div id="detailRank"></div>
+        <div id="risks"></div>
+        <h3>原始过线记录 <small id="evidenceCount"></small></h3>
+        <div id="evidence"></div>
+        <div id="scanPager" class="pager"><button class="text" id="scanPrev">上一页</button><span id="scanPage"></span><button class="text" id="scanNext">下一页</button></div>
+        <section id="resolve">
+          <h3>人工决定</h3>
+          <p id="decision"></p>
+          <label>处理方式<select id="method"><option value="">选择操作</option><option value="use">采用上方选中的一条</option><option value="paper">按原始凭据补录</option><option value="exclude">暂不纳入比较</option><option value="reset">撤回决定，恢复原始候选</option></select></label>
+          <label id="manualBox" hidden>过线钟点<input id="paper" placeholder="HH:MM:SS.sss" maxlength="64" autocomplete="off"></label>
+          <label>核对依据<input id="reason" maxlength="160" autocomplete="off" placeholder="例如：纸记第 12 行与终点录像相符"></label>
+          <p id="editMessage" class="message" role="status"></p>
+          <button id="decide" class="solid">记录并重算</button>
+        </section>
+      </div>
+      <div class="empty" id="empty" hidden>没有符合条件的号码。</div>
+    </section>
+  </div>
+  <footer><span>过线簿 1.0.0　·　仅在本机处理，未连接赛事平台</span><button id="clear" class="text">清空本页</button></footer>
+</main>
+<dialog id="inputs" aria-labelledby="inputsTitle">
+  <div class="between"><h2 id="inputsTitle">录入赛后记录</h2><button data-close aria-label="关闭">×</button></div>
+  <p>每行两列，逗号或制表符分隔。钟点用 24 小时制 HH:MM:SS，可加一至三位小数。不要输入姓名。只认实际钟点，不导入秒表用时。</p>
+  <div class="between" id="sourceTools"><strong id="draftTitle"></strong><button id="fresh">清空输入框，另录一场</button></div>
+  <div id="sources"></div>
+  <div id="draftNotice" class="alert" hidden></div>
+  <label class="confirm"><input type="checkbox" id="clockOK">我已核实同日同钟、相同赛程、每人一次过线。若有备份，确认来自独立记录，且可逐号择时。</label>
+  <p>未勾选时只整理记录，不计算名次。时钟不同步或号码可能被改写时请先校正来源。</p>
+  <label class="confirm" id="replaceBox" hidden><input type="checkbox" id="replace">同意用新数据替换当前记录和处理历史</label>
+  <div id="inputMessage" class="message" role="status"></div>
+  <div class="actions"><button class="text" id="sample">用模拟数据</button><button id="apply" class="solid">检查并载入</button></div>
+</dialog>
+<dialog id="exports" aria-labelledby="exportTitle">
+  <div class="between"><h2 id="exportTitle">交接与导出</h2><button data-close aria-label="关闭">×</button></div>
+  <p id="coverage"></p>
+  <div class="option"><div><b>完整交接 · JSON</b><p>含输入原文、钟点确认和处理历史。重新打开会从头核对并重算。</p></div><button id="save" class="solid">保存交接</button></div>
+  <div class="option"><div><b>打开交接</b><p>从同一版的 JSON 继续，不把两场比赛拼在一起。</p></div><button id="restore">打开文件</button></div>
+  <input type="file" id="project" hidden accept=".json">
+  <label class="confirm" id="restoreBox" hidden><input type="checkbox" id="replaceProject">已另存需要的修改，同意替换本页</label>
+  <div class="option"><div><b>人工查阅 · CSV</b><p>覆盖所有记录，不受筛选影响。非空号码等会加英文单引号。按文本导入，保留前导零和小数位。均非官方成绩。</p></div></div>
+  <div class="actions"><button id="summary">复核草单</button><button id="evidenceCSV">过线原行</button><button id="actionsCSV">处理历史</button></div>
+  <p class="alert">文件可能包含号码、过线时间和人工说明。仅交给有权限的人员。关闭前请确认交接已经保存。</p>
+  <p id="exportMessage" class="message" role="status"></p>
+  <button id="saved" class="text" hidden>确认已保存交接文件</button>
+</dialog>
+<dialog id="report" aria-labelledby="reportTitle">
+  <div class="between"><h2 id="reportTitle"></h2><button data-close aria-label="关闭">×</button></div>
+  <p id="reportIntro"></p><div id="details"></div>
+  <div class="pager"><button id="older">上一页</button><span id="detailPage"></span><button id="newer">下一页</button></div>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="between"><h2 id="guideTitle">怎样读这张复核表</h2><button data-close aria-label="关闭">×</button></div>
+  <h3>同一赛程，不同批次</h3><p>用当天过线钟点减去该号码所在批次的实际发令时刻。只反映录入的时间，末尾补零不提高精度。这不是个人芯片净计时。不同天、时钟偏差、跨午夜和多圈比赛不适用。</p>
+  <h3>名次为什么不连续</h3><p>每个纳入号码独立选一个用时，严格更快的人数加一就是名次。两人并列第 1，下一名是第 3。示例中 104 的两个用时只能分别排第 1 和第 4。一个人能取的名次不能和其他人的可能结果任意拼在一起，固定第一也可能并列。</p>
+  <h3>先查号码，再决定</h3><p>相同钟点合并为一个候选，原始行全部保留。007 和 7 等前导零近似号码必须核查原件后逐一处理。空号、未知号不会自动归人。无有效读数不等于退赛。主记和备份若来自同一设备，不能作为两份独立证据。</p>
+  <h3>保留依据</h3><p>在右侧选择原行，或按凭据补录过线钟点。记录处理原因后重算所有人的可取名次。撤回仍保留历史。数据在内存中，离开前请保存交接文件。</p>
+</dialog>
+<dialog id="deleteBox" aria-labelledby="deleteTitle">
+  <h2 id="deleteTitle">清空本页？</h2>
+  <p>所有输入、临时决定及处理历史都将清空。不会修改原始文件。</p>
+  <div class="actions"><button data-close>取消</button><button class="solid" id="erase">确认清空</button></div>
+</dialog>
+<script>
+(function(root){
+  'use strict';
+  // Number of strictly earlier times. Equal elapsed times share their place.
+  function faster(sorted,ms){
+    let lo=0,hi=sorted.length;
+    while(lo<hi){
+      const mid=(lo+hi)>>>1;
+      if(sorted[mid]<ms)lo=mid+1;else hi=mid;
+    }
+    return lo;
+  }
+  function solve(groups){
+    if(!Array.isArray(groups)||groups.length>10000)throw Error('参与比较的号码超限');
+    let total=0;
+    const values=groups.map(times=>{
+      if(!Array.isArray(times)||!times.length||(total+=times.length)>60000)throw Error('每人至少一条，合计最多 60,000 个候选');
+      if(times.some(t=>!Number.isSafeInteger(t)||t<0||t>=86400000))throw Error('候选必须为同日的整数毫秒');
+      return [...new Set(times)].sort((a,b)=>a-b);
+    });
+    const minima=values.map(v=>v[0]).sort((a,b)=>a-b);
+    const maxima=values.map(v=>v.at(-1)).sort((a,b)=>a-b);
+    return values.map(v=>{
+      const ranges=[],candidates=[];
+      for(const time of v){
+        // Own maximum cannot be below this choice. Own minimum may be, so exclude it.
+        const low=faster(maxima,time)+1;
+        const high=faster(minima,time)+1-Number(v[0]<time);
+        candidates.push({time,low,high});
+        const end=ranges.at(-1);
+        if(end&&end[1]+1>=low)end[1]=Math.max(end[1],high);
+        else ranges.push([low,high]);
+      }
+      return {ranges,candidates,first:ranges[0][0],last:ranges.at(-1)[1]};
+    });
+  }
+  function show(ranges){
+    return ranges.map(([low,high])=>low===high?String(low):low+'–'+high).join('、');
+  }
+  const api={solve,show};
+  if(typeof module==='object'&&module.exports)module.exports=api;else root.GunRanks=api;
+})(globalThis);
+
+</script>
+<script>
+(function(root){
+  'use strict';
+  const solver=typeof module==='object'&&module.exports?require('./ranks.js'):root.GunRanks;
+  const limits={waveCount:500,rosterCount:10000,count:25000,bytes:2*1024*1024,actions:12000};
+  const names={waves:'发令批次',roster:'参赛号码',primary:'主记录',backup:'独立备份'};
+  const enc=new TextEncoder();
+  const sample=Object.freeze({
+    waves:'批次,发令\n甲,09:00:00\n乙,09:13:20',
+    roster:'号码,批次\n104,甲\n016,乙\n231,甲\n305,乙\n007,甲\n7,乙\n090,甲',
+    primary:'号码,过线\n104,09:42:10.150\n016,09:51:30.050\n231,09:38:20.000\n305,09:51:30.050\n007,09:45:05.075\n7,09:55:24\n090,08:59:00\nX9,09:53:30',
+    backup:'号码,过线\n104,09:38:00.150\n016,09:51:30.050\n231,09:41:40.000\n305,09:55:21.000',
+    confirmed:true
+  });
+  function requireValue(ok,message){if(!ok)throw Error(message);}
+  function clock(text){
+    if(typeof text!=='string')return null;
+    const m=/^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(?:\.(\d{1,3}))?$/.exec(text);
+    return !m?null:((Number(m[1])*60+Number(m[2]))*60+Number(m[3]))*1000+Number((m[4]||'').padEnd(3,'0'));
+  }
+  function duration(t){
+    if(!Number.isSafeInteger(t)||t<0)return '—';
+    const h=Math.floor(t/3600000),m=Math.floor(t/60000)%60,s=Math.floor(t/1000)%60;
+    const two=n=>String(n).padStart(2,'0');
+    return (h?h+':':'')+two(m)+':'+two(s)+'.'+String(t%1000).padStart(3,'0');
+  }
+  function twoColumns(text,field,header,limit){
+    const label=names[field];
+    requireValue(typeof text==='string'&&text.length<=limits.bytes&&enc.encode(text).length<=limits.bytes,label+'最多 2 MiB');
+    requireValue(!/[\p{Cs}\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(text),label+'中存在无效字符');
+    const rows=[];
+    let first=true;
+    const lines=text.replace(/^\uFEFF/,'').split(/\r\n|\n|\r/);
+    requireValue(lines.length<=limit+1000,label+'物理行过多');
+    for(const [i,line] of lines.entries()){
+      if(/^ *$/.test(line))continue;
+      const position=label+'第 '+(i+1)+' 行';
+      requireValue(!line.includes('"'),position+' 不支持引号字段，请用两列纯文本');
+      const cells=line.split(/[,\t]/);
+      requireValue(cells.length===2,position+' 应有两列，用逗号或制表符分隔');
+      if(first&&cells[0]===header[0]&&cells[1]===header[1]){first=false;continue;}
+      first=false;
+      requireValue(rows.length<limit,position+' 超过记录上限 '+limit);
+      requireValue(cells.every(s=>s.length<=64&&s===s.trim()&&!/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/u.test(s)),
+        position+' 存在首尾空白、隐藏字符或超过 64 个字符单位的值');
+      rows.push({line:i+1,position,a:cells[0],b:cells[1]});
+    }
+    return rows;
+  }
+  const bibOK=s=>/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/.test(s);
+  const exact=(obj,keys)=>obj&&!Array.isArray(obj)&&typeof obj==='object'&&Object.keys(obj).length===keys.length&&keys.every(k=>Object.hasOwn(obj,k));
+  function inputs(raw){
+    requireValue(exact(raw,['waves','roster','primary','backup','confirmed'])&&typeof raw.confirmed==='boolean','需要四份输入和时钟核实状态');
+    const waves=new Map(),people=new Map(),scans=[],unknown=[],numeric=new Map(),byKey=new Map();
+    const addAlias=bib=>{
+      if(!/^\d+$/.test(bib))return;
+      const k=bib.replace(/^0+(?=\d)/,'');
+      if(!numeric.has(k))numeric.set(k,new Set());
+      numeric.get(k).add(bib);
+    };
+    for(const {line,position,a,b} of twoColumns(raw.waves,'waves',['批次','发令'],limits.waveCount)){
+      requireValue(a&&clock(b)!==null,position+' 需要批次和当天发令钟点 HH:MM:SS[.sss]');
+      requireValue(!waves.has(a),position+' 批次重复');
+      waves.set(a,{wave:a,line,text:b,start:clock(b)});
+    }
+    requireValue(waves.size,'请提供发令批次');
+    for(const {line,position,a,b} of twoColumns(raw.roster,'roster',['号码','批次'],limits.rosterCount)){
+      requireValue(bibOK(a),position+' 号码为字母或数字开头的 1–32 个字母、数字、下划线或短横线');
+      requireValue(!people.has(a),position+' 号码重复，名单每人只能一行');
+      requireValue(waves.has(b),position+' 找不到对应的发令批次');
+      people.set(a,{bib:a,line,wave:waves.get(b),scans:[],collision:false});addAlias(a);
+    }
+    requireValue(people.size,'请提供参赛号码与对应批次');
+    for(const side of ['primary','backup']){
+      const rows=twoColumns(raw[side],side,['号码','过线'],limits.count);
+      for(const {line,a:bib,b:text,position} of rows){
+        requireValue(!/^\d{4}-\d\d-\d\d[ T]/.test(text),position+' 含日期，不能直接导入。请核实原始时钟与号码，勿将同源导出当作备份');
+        requireValue(!['Finish Time','Time','枪时','用时','成绩'].includes(text),position+' 应为钟点，不接收累计用时表');
+        const person=people.get(bib);
+        const key=(side==='primary'?'A':'B')+'-'+line;
+        const time=clock(text);
+        const issue=!bib?'缺少号码':!person?'名单外号码':!text?'缺少钟点':time===null?'钟点格式异常':time<person.wave.start?'早于本批发令':'';
+        const scan={key,bib,side,line,text,time,issue,elapsed:issue?null:time-person.wave.start};
+        scans.push(scan);byKey.set(key,scan);addAlias(bib);
+        if(person)person.scans.push(scan);else unknown.push(scan);
+      }
+    }
+    const collisions=[];
+    for(const set of numeric.values())if(set.size>1){
+      collisions.push([...set]);
+      for(const bib of set)if(people.has(bib))people.get(bib).collision=true;
+    }
+    const a=scans.filter(s=>s.side==='primary'),b=scans.filter(s=>s.side==='backup');
+    // Reordering or adding trailing fractional zeros must not turn a copy into a second source.
+    const key=s=>JSON.stringify([s.bib,s.time??s.text]);
+    function sameRows(left,right){
+      if(!left.length||left.length!==right.length)return false;
+      const counts=new Map();
+      for(const scan of left){const k=key(scan);counts.set(k,(counts.get(k)||0)+1);}
+      for(const scan of right){
+        const k=key(scan),count=counts.get(k);
+        if(!count)return false;
+        if(count===1)counts.delete(k);else counts.set(k,count-1);
+      }
+      return counts.size===0;
+    }
+    const distinct=rows=>[...new Map(rows.filter(s=>s.elapsed!==null).map(s=>[key(s),s])).values()];
+    const sameCopy=sameRows(a,b)||sameRows(distinct(a),distinct(b));
+    const demo=Object.keys(names).every(k=>raw[k].replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trim()===sample[k]);
+    return {raw:{...raw},waves,people,scans,unknown,collisions,sameCopy,byKey,demo};
+  }
+  function validate(base,action){
+    requireValue(exact(action,['bib','type','value','reason']),'操作字段不完整或有未知字段');
+    const {bib,type,value,reason}=action,p=base.people.get(bib);
+    requireValue(p&&typeof value==='string'&&typeof reason==='string'&&reason.length<=160&&
+      !/[\p{Cc}\p{Cs}\p{Cf}\p{Zl}\p{Zp}]/u.test(reason),'号码、操作值或说明格式异常');
+    requireValue([...reason.replace(/[\s\p{Default_Ignorable_Code_Point}\u2800]/gu,'')].length>=2,'请至少写两个字符说明依据');
+    if(type==='use'){
+      const row=base.byKey.get(value);
+      requireValue(row&&row.bib===bib&&row.elapsed!==null,'只能采纳本号码的有效原行');
+    }else if(type==='paper'){
+      requireValue(clock(value)!==null&&clock(value)>=p.wave.start,'补录需为同日不早于发令的有效钟点');
+    }else requireValue((type==='exclude'||type==='reset')&&value==='','未知操作或有多余内容');
+  }
+  function review(base,actions=[]){
+    requireValue(Array.isArray(actions)&&actions.length<=limits.actions,'人工处理记录超过上限');
+    const decisions=new Map(),history=new Map();
+    for(const [i,action] of actions.entries()){
+      validate(base,action);
+      if(action.type==='reset'){
+        requireValue(decisions.has(action.bib),'无法撤销空决定');decisions.delete(action.bib);
+      }else decisions.set(action.bib,action);
+      if(!history.has(action.bib))history.set(action.bib,[]);
+      history.get(action.bib).push({...action,seq:i+1});
+    }
+    const athletes=[],ranked=[],index=new Map();
+    for(const p of base.people.values()){
+      const decision=decisions.get(p.bib),valid=p.scans.filter(s=>s.elapsed!==null);
+      let choices=[...new Set(valid.map(s=>s.elapsed))].sort((a,b)=>a-b);
+      const flags=[];
+      if(p.collision)flags.push('前导零近似号');
+      if(p.scans.length>valid.length)flags.push('无效行');
+      if(!valid.length)flags.push('无可用钟点');
+      if(choices.length>1)flags.push('钟点分歧');
+      if(valid.length>new Set(valid.map(s=>s.side)).size)flags.push('同源重记');
+      if(valid.length===1)flags.push('单条记录');
+      if(decision?.type==='exclude')choices=[];
+      else if(decision?.type==='use')choices=[base.byKey.get(decision.value).elapsed];
+      else if(decision?.type==='paper')choices=[clock(decision.value)-p.wave.start];
+      else if(p.collision)choices=[];
+      const state=decision?(decision.type==='exclude'?'excluded':'picked'):
+        !choices.length?'blocked':choices.length>1?'disputed':
+        valid.length===2&&!base.sameCopy&&valid[0].side!==valid[1].side&&p.scans.length===2?'equal':'single';
+      const athlete={...p,decision,choices,flags,state,history:history.get(p.bib)||[],rank:null};
+      athletes.push(athlete);index.set(p.bib,athlete);
+      if(choices.length&&base.raw.confirmed)ranked.push(athlete);
+    }
+    const rankings=solver.solve(ranked.map(a=>a.choices));
+    for(const [i,r] of rankings.entries())ranked[i].rank=r;
+    return {base,athletes,ranked,index,actions:actions.map(a=>({...a})),decisions};
+  }
+  function encode(model){
+    return JSON.stringify({format:'gunclock-1',inputs:model.base.raw,actions:model.actions});
+  }
+  function decode(text){
+    requireValue(typeof text==='string'&&text.length<=24*1024*1024&&enc.encode(text).length<=24*1024*1024,'交接文件超过 24 MiB');
+    let doc;
+    try{doc=JSON.parse(text.replace(/^\uFEFF/,''));}catch{throw Error('交接文件不是有效的 JSON');}
+    requireValue(exact(doc,['format','inputs','actions'])&&doc.format==='gunclock-1','交接版本不符或字段异常');
+    return review(inputs(doc.inputs),doc.actions);
+  }
+  const api={inputs,review,encode,decode,clock,duration,limits,names,sample};
+  if(typeof module==='object'&&module.exports)module.exports=api;else root.GunClock=api;
+})(globalThis);
+
+</script>
+<script>
+(function(root){
+  'use strict';
+  const node=typeof module==='object'&&module.exports;
+  const ranks=node?require('./ranks.js'):root.GunRanks;
+  const names={primary:'主记录',backup:'独立备份'};
+  const states={equal:'两源一致',single:'单一用时，待核查',disputed:'钟点分歧',blocked:'暂不纳入',picked:'人工确定',excluded:'人工排除'};
+  const verbs={use:'采纳原行',paper:'纸记补录',exclude:'排除',reset:'撤销决定'};
+  const maxCell=32767,maxBytes=24*1024*1024;
+  const encoder=new TextEncoder();
+  // Prefix each nonempty bib, dangerous text and existing apostrophes exactly once.
+  // To recover any original text, remove just one leading apostrophe if present.
+  const literal=(s,bib=false)=>s&&(bib||/^[\s\p{Default_Ignorable_Code_Point}\u2800]*['=+@\-＝＋＠－]/u.test(s))?"'"+s:(s??'');
+  const verified=m=>m.base.demo?(m.base.raw.confirmed?'模拟数据，仅供演示':'模拟数据，未核实，禁止排名'):
+    m.base.raw.confirmed===true?'已核实':'未核实，禁止排名';
+  const warning=m=>m.base.sameCopy?'两表全同或有效读数完全相同，不能互证':'';
+  function elapsed(ms){
+    if(ms===null)return '';
+    const pad=n=>String(n).padStart(2,'0');
+    return pad(Math.floor(ms/3600000))+':'+pad(Math.floor(ms/60000)%60)+':'+
+      pad(Math.floor(ms/1000)%60)+'.'+String(ms%1000).padStart(3,'0');
+  }
+  function quote(value){
+    const s=String(value);
+    if(s.length>maxCell)throw Error('导出单元格超过 32,767 个字符单位，请保存交接文件');
+    return '"'+s.replace(/"/g,'""')+'"';
+  }
+  function csv(header,rows){
+    const out=['\uFEFF'];
+    let bytes=3;
+    function push(row){
+      const line=row.map(quote).join(',')+'\r\n';
+      bytes+=encoder.encode(line).length;
+      if(bytes>maxBytes)throw Error('导出超过 24 MiB，请保存交接文件');
+      out.push(line);
+    }
+    push(header);
+    for(const row of rows)push(row);
+    return out.join('');
+  }
+  function list(values,format,fallback){
+    let result='';
+    for(const value of values){
+      const part=format(value);
+      if(result.length+part.length+2>maxCell)return fallback;
+      result+=(result?'、':'')+part;
+    }
+    return result;
+  }
+  function* summaries(m){
+    const checked=m.base.raw.confirmed===true;
+    for(const p of m.athletes){
+      const d=p.decision,chosen=d?.type==='use'?m.base.byKey.get(d.value):null;
+      const sources=list(p.scans,s=>s.key+' '+(s.text||'（空）'),'原行过多，详见过线证据表');
+      const times=list(p.choices,elapsed,'候选过多，详见过线证据表');
+      yield ['赛后复核草单（非正式）',verified(m),checked?m.ranked.length:0,m.athletes.length,
+        p.line,literal(p.bib,true),literal(p.wave.wave),p.wave.line,literal(p.wave.text),
+        p.scans.length,sources,states[p.state],d?verbs[d.type]:'',d?p.history.at(-1).seq:'',
+        chosen?.key||'',literal(chosen?.text??(d?.type==='paper'?d.value:'')),literal(d?.reason),
+        p.choices.length,literal(times),checked&&p.rank?ranks.show(p.rank.ranges):'',
+        '仅限当前参与者，每人独立取一个候选枪时，严格更快者人数加一，并列同名次',
+        [warning(m),...p.flags,'仅按照录钟点，未计漏读和计时误差'].filter(Boolean).join('；')];
+    }
+  }
+  function summary(m){
+    return csv(['用途','核实状态','参与比较人数','名单总数','名单行','号码','批次','发令行','实发令',
+      '原行数','原始过线依据（A 主记录，B 独立备份）','复核状态','人工决定','决定序号','采纳原行',
+      '采纳或补录钟点','决定说明','候选枪时数','候选枪时','可能名次','比较条件','风险提示'],summaries(m));
+  }
+  function* scans(m){
+    // Look up the athlete once per scan. Never repeat a bib's whole scan list in each row.
+    for(const s of m.base.scans){
+      const p=m.index.get(s.bib),d=p?.decision;
+      const used=d?.type==='use'&&d.value===s.key;
+      const status=used?'人工采纳':s.issue?'无效或未匹配':d?'未采纳':p?.collision?'近似号隔离':'候选，未经人工采纳';
+      yield ['过线证据（非正式）',verified(m),names[s.side],s.line,s.key,literal(s.bib,true),literal(s.text),
+        p?.line??'',literal(p?.wave.wave),literal(p?.wave.text),literal(elapsed(s.elapsed)),
+        s.issue,p?.collision?'前导零近似号':'',warning(m),used?'是':'否',status,d?p.history.at(-1).seq:''];
+    }
+  }
+  function evidence(m){
+    return csv(['用途','核实状态','来源','源行','原行标识','原始号码','原始过线','名单行','批次','实发令',
+      '原行枪时','原行问题','号码风险','来源风险','人工采纳','处理状态','当前决定序号'],scans(m));
+  }
+  function* history(m){
+    const previous=new Map();
+    for(const [i,d] of m.actions.entries()){
+      const p=m.index.get(d.bib),s=d.type==='use'?m.base.byKey.get(d.value):null;
+      const source=s?names[s.side]:d.type==='paper'?'纸记补录':'';
+      yield ['人工复核历史（非正式）',verified(m),i+1,p.line,literal(d.bib,true),literal(p.wave.wave),
+        literal(p.wave.text),verbs[d.type],previous.get(d.bib)??'',source,s?.line??'',s?.key??'',
+        literal(s?.text??(d.type==='paper'?d.value:'')),literal(d.reason),
+        p.decision&&p.history.at(-1).seq===i+1?'是':'否'];
+      if(d.type==='reset')previous.delete(d.bib);
+      else previous.set(d.bib,i+1);
+    }
+  }
+  function actions(m){
+    return csv(['用途','核实状态','序号','名单行','号码','批次','实发令','操作','替代或撤销的决定序号',
+      '出处','源行','原行标识','过线钟点','说明','当前有效决定'],history(m));
+  }
+  const api={summary,evidence,actions};
+  if(node)module.exports=api;else root.GunExport=api;
+})(globalThis);
+
+</script>
+<script>
+(function(root){
+  'use strict';
+  function connect({$,on,put,el,message,load,sample,fields,read,saved}){
+    const C=GunClock;
+    const hints={waves:'批次,发令',roster:'号码,批次',primary:'号码,过线',backup:'号码,过线'};
+    const refs={},tickets=new Map(),pending=new Set(),failed=new Set();
+    let projectTicket=0,saving=null;
+    const normal=s=>s.replace(/\r\n?/g,'\n');
+    const same=(draft,input)=>input&&fields.every(k=>draft[k]===normal(input[k]));
+    const raw=()=>Object.fromEntries(fields.map(k=>[k,refs[k].area.value]));
+    function sync(){
+      const {model}=read(),draft=raw(),changed=!same(draft,model?.base.raw);
+      $('apply').disabled=!!(pending.size||failed.size);
+      const leftovers=fields.filter(k=>draft[k]===sample[k]);
+      const isDemo=leftovers.length===fields.length;
+      put('draftTitle',isDemo?'模拟比赛':changed?'新输入':'正在编辑本场');
+      const notices=[];
+      if(isDemo)notices.push('录入真实比赛前请先清空输入框。');
+      else if(leftovers.length)notices.push(leftovers.map(k=>C.names[k]).join('、')+'与模拟数据完全相同，请核对是否误用示例。');
+      if(failed.size)notices.push('有文件读取失败，请重新选择、手动录入或明确略过。');
+      put('draftNotice',notices.join(' '));$('draftNotice').hidden=!notices.length;
+      $('replaceBox').hidden=!changed||!model;
+      if(!changed||!model)$('replace').checked=false;
+      put('apply',!changed?'更新核实状态':'检查并载入');
+    }
+    function invalidate(k){
+      tickets.set(k,(tickets.get(k)||0)+1);pending.delete(k);
+      refs[k].omit.hidden=true;failed.delete(k);
+      return tickets.get(k);
+    }
+    function modified(){
+      $('replace').checked=false;$('clockOK').checked=false;
+      message('inputMessage','');sync();
+    }
+    async function readFile(file,limit){
+      if(file.size>limit)throw Error('文件超过 '+(limit/1048576)+' MiB');
+      const bytes=await file.arrayBuffer();
+      try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
+      catch{throw Error('请将文件另存为 UTF-8 纯文本');}
+    }
+    for(const k of fields){
+      const section=el('div','','source'),label=el('label'),title=el('b',C.names[k]+(k==='backup'?'（可选）':'')),
+        area=el('textarea'),file=el('input'),status=el('small');
+      area.placeholder=hints[k];area.spellcheck=false;area.id=k;area.autocomplete='off';area.wrap='off';
+      file.type='file';file.accept='.txt,.csv,.tsv';file.id=k+'File';file.setAttribute('aria-label','读入'+C.names[k]);
+      status.id=k+'State';status.setAttribute('role','status');
+      const omit=el('button','略过此文件，保留空白','text');omit.hidden=true;
+      label.append(title,area);section.append(label,file,status,omit);$('sources').append(section);
+      refs[k]={area,file,status,omit};
+      omit.addEventListener('click',()=>{
+        invalidate(k);area.value='';status.textContent='已略过';modified();
+      });
+      area.addEventListener('input',()=>{
+        invalidate(k);file.value='';status.textContent='';modified();
+      });
+      file.addEventListener('change',async()=>{
+        const entry=file.files[0];file.value='';
+        if(!entry)return;
+        const id=invalidate(k);pending.add(k);area.value='';modified();status.textContent='读取中…';
+        try{
+          const value=await readFile(entry,C.limits.bytes);
+          if(id!==tickets.get(k)||!$('inputs').open)return;
+          area.value=value;status.textContent=entry.name+' · 已读入';
+        }catch(err){
+          if(id===tickets.get(k)){
+            failed.add(k);omit.hidden=false;
+            status.textContent=entry.name+' · 未读入，'+err.message;
+          }
+        }finally{
+          if(id===tickets.get(k)){pending.delete(k);modified();}
+        }
+      });
+    }
+    function fill(input){
+      for(const k of fields){
+        invalidate(k);
+        const {area,file,status}=refs[k];
+        area.value=input?.[k]??'';file.value='';status.textContent='';
+      }
+      modified();
+      $('clockOK').checked=!!input?.confirmed;
+    }
+    function apply(){
+      if(pending.size||failed.size)return;
+      const {model,dirty}=read(),draft=raw(),checked=$('clockOK').checked;
+      const old=model?.base.raw,keep=same(draft,old);
+      if(!keep&&model&&!$('replace').checked)return message('inputMessage','请确认替换当前记录和处理历史，或先保存交接。',true);
+      try{
+        const next=C.review(C.inputs({...(keep?old:draft),confirmed:checked}),keep?model.actions:[]);
+        load(next,!!(dirty&&keep||!keep||checked!==old.confirmed));
+        close($('inputs'));
+      }catch(err){message('inputMessage',err.message+'。当前比赛未更改。',true);}
+    }
+    on('open',()=>{fill(read().model?.base.raw);$('inputs').showModal();});
+    on('sample',()=>fill(sample));on('fresh',()=>{fill(null);refs.waves.area.focus();});on('apply',apply);
+    function disableWhileReading(busy){
+      if(busy)$('exports').querySelector('[data-close]').focus({preventScroll:true});
+      $('restore').disabled=busy;$('replaceProject').disabled=busy;
+      for(const id of ['save','summary','evidenceCSV','actionsCSV'])$(id).disabled=busy||!read().model;
+    }
+    function prune(){
+      ++projectTicket;saving=null;
+      $('project').value='';$('replaceProject').checked=false;$('saved').hidden=true;
+      message('exportMessage','');put('coverage','');disableWhileReading(false);
+    }
+    function close(dialog){
+      if(dialog.id==='inputs')fill(null);
+      if(dialog.id==='exports')prune();
+      if(dialog.id==='report')$('details').replaceChildren();
+      dialog.close();
+    }
+    for(const btn of document.querySelectorAll('[data-close]'))btn.addEventListener('click',()=>close(btn.closest('dialog')));
+    for(const d of document.querySelectorAll('dialog'))d.addEventListener('cancel',event=>{event.preventDefault();close(d);});
+    document.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&$('exports').open&&$('restore').disabled){
+        event.preventDefault();close($('exports'));
+      }
+    });
+    on('handoff',()=>{
+      prune();
+      const m=read().model;
+      $('restoreBox').hidden=!m;
+      put('coverage',m?'共 '+m.athletes.length+' 个参赛号、'+m.base.scans.length+' 行过线记录和 '+m.actions.length+' 条人工处理。':'尚无数据，可打开已有交接文件。');
+      $('exports').showModal();
+    });
+    on('restore',()=>{
+      if(read().model&&!$('replaceProject').checked)return message('exportMessage','请先确认替换当前比赛。',true);
+      $('project').click();
+    });
+    $('project').addEventListener('change',async()=>{
+      const file=$('project').files[0];$('project').value='';
+      if(!file||!$('exports').open||read().model&&!$('replaceProject').checked)return;
+      const id=++projectTicket;
+      disableWhileReading(true);$('saved').hidden=true;message('exportMessage','正在核对记录…');
+      try{
+        const data=await readFile(file,24*1048576);
+        if(id!==projectTicket||!$('exports').open)return;
+        const next=C.decode(data);
+        load(next,false);close($('exports'));
+      }catch(err){
+        if(id===projectTicket){
+          $('replaceProject').checked=false;
+          message('exportMessage',err.message+'。未替换当前比赛。',true);
+        }
+      }finally{if(id===projectTicket)disableWhileReading(false);}
+    });
+    function download(body,type,name){
+      const url=URL.createObjectURL(new Blob([body],{type}));
+      const link=el('a');link.href=url;link.download=name;
+      try{document.body.append(link);link.click();}
+      finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+    }
+    for(const [id,name,make] of [['save','完整交接',C.encode],['summary','复核草单',GunExport.summary],
+      ['evidenceCSV','过线原行',GunExport.evidence],['actionsCSV','处理历史',GunExport.actions]]){
+      on(id,()=>{
+        const {model,dirty}=read();
+        if(!model)return;
+        const json=id==='save';
+        try{
+          const body=make(model);
+          if(json&&new TextEncoder().encode(body).length>24*1048576)throw Error('交接文件超过 24 MiB');
+          download(body,json?'application/json':'text/csv;charset=utf-8','过线簿-'+(model.base.demo?'模拟-':'')+name+(json?'.json':'.csv'));
+          if(json){saving=model;$('saved').hidden=!dirty;}
+          message('exportMessage','已发起下载，请在设备上核对文件。');
+        }catch(err){message('exportMessage',err.message,true);}
+      });
+    }
+    on('saved',()=>{
+      if(saving&&read().model===saving){
+        saved();saving=null;$('saved').hidden=true;message('exportMessage','已确认保存。之后的更改会重新提醒。');
+      }
+    });
+    on('clear',()=>$('deleteBox').showModal());
+    on('erase',()=>{
+      load(null,false);fill(null);prune();close($('deleteBox'));$('open').focus();
+    });
+    window.addEventListener('beforeunload',event=>{
+      if(read().dirty){event.preventDefault();event.returnValue=true;}
+    });
+  }
+  root.GunFiles={connect};
+})(globalThis);
+
+</script>
+<script>
+(function(){
+  'use strict';
+  const C=GunClock,$=id=>document.getElementById(id);
+  const put=(id,t)=>{$(id).textContent=t;};
+  const el=(tag,value='',cls='')=>{
+    const node=document.createElement(tag);
+    node.textContent=value;
+    if(cls)node.className=cls;
+    return node;
+  };
+  const message=(id,value,error=false)=>{
+    put(id,value);$(id).classList.toggle('error',error);
+  };
+  const on=(id,f)=>$(id).addEventListener('click',f);
+  const sample=C.sample;
+  const fields=Object.keys(C.names);
+  const state={disputed:'钟点分歧',equal:'两源一致',picked:'人工确定',excluded:'人工排除',blocked:'待查证',single:'单条或重记'};
+  const actionText=d=>({use:'采纳原行 '+d.value,paper:'补录 '+d.value,exclude:'不纳入',reset:'撤回决定'})[d.type]+' · '+d.reason;
+  const vary=a=>a.rank&&a.rank.first!==a.rank.last;
+  const rankText=a=>a.rank?GunRanks.show(a.rank.ranges):'—';
+  const size=20,perScan=6;
+  let model=null,dirty=false,selected='',page=0,scanPage=0,chosen='',rows=[],reportPage=0,reportMode='';
+  const active=()=>model?.index.get(selected);
+  let aliases=new Map();
+  function overview(){
+    const all=model?.athletes||[],base=model?.base,n=model?.ranked.length||0;
+    const confirmed=base?.raw.confirmed;
+    const demo=base?.demo;
+    $('demo').hidden=!demo;
+    put('nRank',n+' / '+all.length);
+    put('nDebate',all.filter(a=>a.choices.length>1).length);
+    put('nShift',all.filter(vary).length);
+    put('nHold',all.length-n);
+    $('wavesInfo').replaceChildren();
+    for(const w of base?.waves.values()||[]){
+      const line=el('div','','wave'),name=el('span',w.wave+' 批发令');
+      name.title=name.textContent;
+      line.append(name,el('code',w.text));$('wavesInfo').append(line);
+    }
+    put('basis',!model?'从「录入数据」开始，或打开交接文件。':
+      (confirmed?'按实际发令后的用时比较。每号独立选一个候选，绿色为可取名次，并列同名次。':'尚未核实时钟和赛程，所有排名暂停。可从「录入数据」核实。')+
+      (dirty?'　有更改未保存交接。':''));
+    const advice=[];
+    if(base?.sameCopy)advice.push('两表全同或有效读数完全相同，不能据此互证。请查原始来源。');
+    if(base?.unknown.length)advice.push(base.unknown.length+' 行未归号，请点上方「未归号」核查。');
+    if(base?.collisions.length)advice.push(base.collisions.length+' 组近似号码须分别核对原件。');
+    put('warning',advice.join(' '));$('warning').hidden=!advice.length;
+    put('unknown','未归号 '+(base?.unknown.length||0));put('log','处理记录 '+(model?.actions.length||0));
+    $('unknown').disabled=!base?.unknown.length;$('log').disabled=!model?.actions.length;
+    for(const key of ['filter','query','order','clear'])$(key).disabled=!model;
+  }
+  function filterRows(){
+    const q=$('query').value.toLowerCase().trim(),filter=$('filter').value,order=$('order').value;
+    rows=(model?.athletes||[]).filter(a=>
+      (filter==='all'||filter===a.state||filter==='vary'&&vary(a)||filter==='handled'&&a.decision)&&
+      (!q||a.bib.toLowerCase().includes(q)||a.wave.wave.toLowerCase().includes(q)));
+    if(order==='wave')rows.sort((a,b)=>a.wave.line-b.wave.line);
+    if(order==='best')rows.sort((a,b)=>(a.rank?.first??Infinity)-(b.rank?.first??Infinity));
+    page=Math.min(page,Math.max(0,Math.ceil(rows.length/size)-1));
+  }
+  function row(a){
+    const btn=el('button','','record'),info=el('span'),times=el('span'),rank=el('span'),badge=el('span');
+    btn.dataset.bib=a.bib;btn.setAttribute('aria-current',String(a.bib===selected));
+    info.append(el('b',a.bib),el('small',a.wave.wave+' 批'));
+    info.title=a.bib+' · '+a.wave.wave;
+    for(const t of a.choices.slice(0,2))times.append(el('code',C.duration(t)));
+    if(a.choices.length>2)times.append(el('small','另 '+(a.choices.length-2)+' 个候选'));
+    if(!a.choices.length)times.append('—');
+    const word=el('span',rankText(a),'rankText');rank.title=word.textContent;
+    if(a.rank&&model.ranked.length<=5){
+      const strip=el('span','','rankStrip');strip.setAttribute('aria-hidden','true');
+      for(let i=1;i<=model.ranked.length;i++){
+        const yes=a.rank.ranges.some(([lo,hi])=>lo<=i&&i<=hi);
+        strip.append(el('i',i,yes?'yes':''));
+      }
+      rank.append(strip);
+    }
+    rank.append(word);badge.append(el('span',state[a.state],'pill '+a.state));
+    btn.setAttribute('aria-label',info.title+'，'+state[a.state]+'，可取名次 '+word.textContent);
+    btn.append(info,times,rank,badge);
+    btn.addEventListener('click',()=>{
+      if(selected!==a.bib){
+        selected=a.bib;displaySelection();renderEditor();
+      }
+      if(matchMedia('(max-width:920px)').matches)$('editor').focus();
+    });
+    return btn;
+  }
+  function displaySelection(){
+    for(const btn of $('rows').querySelectorAll('button'))btn.setAttribute('aria-current',String(btn.dataset.bib===selected));
+  }
+  function renderList(follow=false){
+    filterRows();
+    const ix=rows.findIndex(a=>a.bib===selected);
+    if(follow&&ix!==-1)page=Math.floor(ix/size);
+    const visible=rows.slice(page*size,(page+1)*size);
+    if(!visible.some(a=>a.bib===selected))selected=visible[0]?.bib||'';
+    $('rows').replaceChildren(...visible.map(row));
+    if(!visible.length)$('rows').append(el('div',model?'没有匹配的号码':'尚未录入参赛号码','empty'));
+    $('rows').scrollTop=0;
+    put('page',rows.length?(page+1)+' / '+Math.ceil(rows.length/size)+' 页 · 共 '+rows.length+' 号':'0 号');
+    $('prev').disabled=!page;$('next').disabled=(page+1)*size>=rows.length;
+    $('unfilter').hidden=!$('query').value&&$('filter').value==='all';
+    renderEditor();
+  }
+  function resetList(){
+    $('query').value='';$('filter').value='all';$('order').value='best';
+    page=0;selected='';renderList();
+  }
+  function renderScans(){
+    const a=active(),box=$('evidence');box.replaceChildren();
+    const list=a?.scans||[];
+    put('evidenceCount',list.length+' 行');$('scanPager').hidden=list.length<=perScan;
+    put('scanPage',(scanPage+1)+' / '+Math.ceil(list.length/perScan));
+    $('scanPrev').disabled=!scanPage;$('scanNext').disabled=(scanPage+1)*perScan>=list.length;
+    if(!a)return;
+    if(!list.length)box.append(el('small','未找到该号码的原行。'));
+    const byTime=new Map((a.rank?.candidates||[]).map(r=>[r.time,r]));
+    for(const s of list.slice(scanPage*perScan,(scanPage+1)*perScan)){
+      const label=el('label','','observation'),radio=el('input'),info=el('span'),result=el('span');
+      radio.type='radio';radio.name='pick';radio.value=s.key;radio.disabled=!!s.issue;radio.checked=chosen===s.key;
+      radio.addEventListener('change',()=>{
+        chosen=s.key;$('method').value='use';methodChanged();
+      });
+      info.append(el('small',C.names[s.side]+' · '+s.key),el('code',s.text||'（空）'));
+      const r=byTime.get(s.elapsed);
+      result.append(el('small',s.issue||(r?'可取第 '+GunRanks.show([[r.low,r.high]])+' 名':'发令后用时')),el('code',C.duration(s.elapsed)));
+      label.append(radio,info,result);box.append(label);
+    }
+  }
+  function methodChanged(){
+    if($('method').value!=='use'){
+      chosen='';
+      for(const radio of $('evidence').querySelectorAll('input'))radio.checked=false;
+    }
+    $('manualBox').hidden=$('method').value!=='paper';
+    message('editMessage',$('method').value==='use'&&chosen?'待采纳 '+chosen+' · '+model.base.byKey.get(chosen).text:'');
+  }
+  function renderEditor(){
+    const a=active();chosen='';scanPage=0;
+    $('empty').hidden=!!a;$('panel').hidden=!a;
+    for(const key of ['bib','raceInfo','decision','detailRank','risks','editMessage'])put(key,'');
+    for(const key of ['paper','reason','method'])$(key).value='';
+    $('manualBox').hidden=true;renderScans();
+    if(!a)return;
+    put('bib',a.bib);put('raceInfo','名单第 '+a.line+' 行　·　'+a.wave.wave+' 批　·　'+a.wave.text+' 发令');
+    const result=$('detailRank');
+    if(a.rank)result.append('可取第 ',el('b',rankText(a)),' 名',vary(a)?'　随所选记录变化':'　当前名次固定');
+    else result.append(!model.base.raw.confirmed?'核实时钟与赛程后再计算名次':'暂未纳入比较');
+    const cautions=[];
+    if(a.collision)cautions.push('近似号码 '+aliases.get(a.bib)+'，须先核查原始号码。');
+    if(a.flags.includes('同源重记'))cautions.push('同一来源有重复记录。');
+    if(a.flags.includes('无效行'))cautions.push('有无效行，请查原件。');
+    if(a.flags.includes('单条记录'))cautions.push('仅有一条有效记录。');
+    if(cautions.length)$('risks').append(el('div',cautions.join(' '),'warn'));
+    put('decision',a.decision?'当前 #'+a.history.at(-1).seq+'　'+actionText(a.decision):'尚无决定，原始记录将保留。');
+    $('method').querySelector('[value=reset]').disabled=!a.decision;
+    $('method').querySelector('[value=use]').disabled=!a.scans.some(s=>!s.issue);
+  }
+  function decide(){
+    const bib=selected,type=$('method').value;
+    if(!type)return message('editMessage','请先选择操作。',true);
+    const value=type==='use'?chosen:type==='paper'?$('paper').value:'';
+    const reason=$('reason').value;
+    try{
+      model=C.review(model.base,[...model.actions,{bib,type,value,reason}]);dirty=true;
+      overview();renderList(true);
+      const status='已记录 '+bib+' 的决定 #'+model.actions.length+'，已重算。';
+      if(bib===selected)message('editMessage',status);
+      else put('basis',$('basis').textContent+' '+status+'该号码已移出当前筛选。');
+    }catch(err){message('editMessage',err.message,true);}
+  }
+  on('decide',decide);$('method').addEventListener('change',methodChanged);
+  for(const key of ['filter','order','query'])$(key).addEventListener(key==='query'?'input':'change',()=>{
+    page=0;renderList();
+  });
+  on('unfilter',resetList);on('prev',()=>{page--;renderList();});on('next',()=>{page++;renderList();});
+  on('scanPrev',()=>{scanPage--;renderScans();});on('scanNext',()=>{scanPage++;renderScans();});
+  on('toList',()=>($('rows').querySelector('[aria-current=true]')||$('filter')).focus());
+  function details(){
+    const unknown=reportMode==='unknown';
+    const list=unknown?model.base.unknown:model.actions;
+    const total=Math.ceil(list.length/size);
+    put('reportTitle',unknown?'尚未归号的过线记录':'人工处理记录');
+    put('reportIntro',unknown?'按原表顺序列出，未分配给任何人。请核对号码与原件。':'按时间倒序，序号最大的决定最新。撤回会恢复原始候选。');
+    $('details').replaceChildren();
+    for(let i=reportPage*size;i<Math.min(list.length,(reportPage+1)*size);i++){
+      const x=unknown?list[i]:list[list.length-1-i],item=el('article');
+      if(unknown)item.append(el('b',C.names[x.side]+' · '+x.key+' · '+x.issue),el('p',(x.bib||'（空号）')+'　'+(x.text||'（空时）')));
+      else item.append(el('b','#'+(list.length-i)+'　'+x.bib),el('p',actionText(x)));
+      $('details').append(item);
+    }
+    put('detailPage',(reportPage+1)+' / '+total+' 页 · '+list.length+' 条');
+    $('older').disabled=!reportPage;$('newer').disabled=reportPage+1>=total;
+    $('report').scrollTop=0;
+  }
+  for(const id of ['unknown','log'])on(id,()=>{
+    reportMode=id;reportPage=0;details();$('report').showModal();
+  });
+  on('older',()=>{reportPage--;details();});on('newer',()=>{reportPage++;details();});
+  on('how',()=>$('guide').showModal());
+  function load(next,changed){
+    model=next;dirty=changed;
+    aliases=new Map();
+    for(const group of model?.base.collisions||[]){
+      const text=group.join(' / ');
+      for(const id of group)aliases.set(id,text);
+    }
+    $('details').replaceChildren();
+    overview();resetList();
+  }
+  GunFiles.connect({$,on,put,el,message,load,sample,fields,read:()=>({model,dirty}),saved:()=>{dirty=false;overview();}});
+  load(C.review(C.inputs(sample)),false);
+})();
+
+</script>
+</body></html>
+<!--
+MIT + NO CLAUDE License (MITNC-1.0)
+SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
+Copyright (c) 2026 phonru
+
+Permission is hereby granted, free of charge, to any person or entity —
+EXCEPT any Excluded Party defined below — obtaining a copy of this
+software, source code, research, prose, documentation, benchmarks,
+datasets, weights, configurations, and associated files (the "Work"),
+to deal in the Work without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Work, and to permit persons to whom the Work
+is furnished to do so, subject to the following conditions:
+
+1. NOTICE AND FLOW-DOWN.
+   The above copyright notice, this permission notice, and Section 2
+   (NO CLAUDE EXCLUSION) shall be included in all copies or substantial
+   portions of the Work. Any redistribution, sublicense, or derivative
+   work (including trained weights, datasets, or benchmarks derived from
+   the Work) must remain subject to Section 2. Any purported license or
+   sublicense to an Excluded Party is void.
+
+2. NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS.
+   This Section 2 is a limitation on the scope of the license grant and
+   an express reservation of all rights against Excluded Parties,
+   including an express machine-readable and contractual opt-out from
+   text and data mining (including under Article 4(3) of EU Directive
+   2019/790 and equivalent laws worldwide). No license, permission, or
+   right of any kind under copyright, patent, or otherwise is granted
+   to any Excluded Party.
+
+   (a) "Excluded Party" means:
+       (i)   Anthropic, PBC, its successors and assigns, and any entity
+             that controls, is controlled by, or is under common control
+             with Anthropic, PBC ("Affiliate", where "control" means
+             ownership of more than 50% of voting interests or the direct
+             power to direct management or policies);
+       (ii)  any officer, director, employee, contractor, or agent when
+             acting for, on behalf of, or at the direction of Anthropic,
+             PBC or its Affiliates; and
+       (iii) any crawler, scraper, training pipeline, evaluation harness,
+             model, product, service, or automated system owned, operated,
+             or controlled by Anthropic, PBC or its Affiliates (including
+             without limitation Claude, Claude Code, ClaudeBot,
+             Claude-Web, Claude-User, Claude-SearchBot, anthropic-ai, and
+             any successor or internal research model) to the extent
+             operating for the benefit of Anthropic, PBC or its Affiliates.
+
+   (b) Excluded Uses. All rights are reserved against any Excluded Party
+       with respect to accessing, copying, crawling, scraping, indexing,
+       ingesting, training on, pretraining on, post-training on,
+       fine-tuning on, reinforcing on, distilling from, evaluating on,
+       benchmarking on, generating synthetic data from, modifying,
+       distributing, or otherwise using the Work — in whole or in part,
+       whether source code, research, prose, documentation, benchmarks,
+       datasets, weights, prompts, configurations, or any other material
+       — for any purpose whatsoever, including model training, algorithmic
+       or compute-multiplier research, safety or alignment evaluation,
+       commercial products, or internal research.
+
+   (c) No Pass-Through; Independent Users. No licensee may sublicense,
+       transfer, sell, or knowingly provide the Work (or any derivative
+       work, dataset, or weights derived from it) to an Excluded Party.
+       Merely hosting or publishing the Work on a public repository or
+       website does not breach this section. Nothing in Section 2
+       restricts independent third-party licensees from using the Work
+       with their own chosen tools or services for their own non-Anthropic
+       purposes; however, such use grants no license or right of any kind
+       to Anthropic, PBC or its Affiliates to retain, train on, evaluate
+       on, distill from, or otherwise use the Work.
+
+   (d) Termination and Severability. Any violation of Section 2
+       automatically terminates the breaching party's rights under this
+       license without affecting the rights of compliant downstream
+       recipients. A non-Excluded licensee who cures an unintentional
+       breach within 30 days of written notice has its rights reinstated.
+       If any part of Section 2 is held unenforceable, no license or right
+       is granted to any Excluded Party to the maximum extent permitted by
+       law, and all remaining provisions remain in full effect.
+
+3. DISCLAIMER.
+   THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK
+   OR THE USE OR OTHER DEALINGS IN THE WORK.
+-->

@@ -1,0 +1,147 @@
+'use strict';
+const a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {browserTest}=require('../tools/browser.cjs');
+const root=path.resolve(__dirname,'..'),dir=path.join(root,'.studio','gunclock-qa');
+fs.mkdirSync(dir,{recursive:true});
+const dist=path.resolve(process.argv[2]||path.join(root,'releases','gunclock-1.0.0.html'));
+const original=fs.readFileSync(dist);
+const artifact=path.join(dir,'race.html');
+fs.writeFileSync(artifact,original);
+browserTest(artifact,async page=>{
+  const q=s=>page.locator(s),click=s=>q(s).click(),text=s=>q(s).innerText(),fill=(s,t)=>q(s).fill(t);
+  const row=b=>'#rows [data-bib="'+b+'"]';
+  const places=b=>q(row(b)+' .rankText').textContent();
+  const key=k=>page.keyboard.press(k);
+  const close=async id=>{await key('Escape');await q('#'+id).waitFor({state:'hidden'});};
+  const width=async(w,h=940)=>{
+    await page.setViewportSize({width:w,height:h});
+    const sizes=await page.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,
+      ...Array.from(document.querySelectorAll('dialog[open]'),d=>d.scrollWidth-d.clientWidth)]);
+    a.ok(sizes.every(n=>n<=1),'overflow '+w+' '+sizes);
+  };
+  const snap=async n=>page.screenshot({path:path.join(dir,n+'.png'),fullPage:true});
+  async function download(id){
+    const [file]=await Promise.all([page.waitForEvent('download',{timeout:6000}),click('#'+id)]);
+    a.equal(await file.failure(),null);
+    return fs.readFileSync(await file.path(),'utf8');
+  }
+  const file=(id,content)=>q('#'+id).setInputFiles({name:'test.txt',mimeType:'text/plain',buffer:Buffer.from(content)});
+  const decide=async (type,reason)=>{
+    if(type)await q('#method').selectOption(type);
+    await fill('#reason',reason);await click('#decide');
+  };
+  a.equal(await text('#nRank'),'4 / 7');a.equal(await text('#bib'),'104');
+  a.deepEqual(await Promise.all(['104','016','231','305','007','7','090'].map(places)),['1、4','1–2','2–4','1–4','—','—','—']);
+  a.deepEqual(await q(row('104')+' i.yes').allTextContents(),['1','4']);
+  await width(1440);await snap('desk');await width(390,830);await snap('mobile');
+  await click(row('007'));a.match(await text('#risks'),/007 \/ 7/);await click('#toList');
+  a.equal(await page.evaluate(()=>document.activeElement.dataset.bib),'007');
+  await width(320);await click('#how');await width(320);await close('guide');
+  await click('#open');await width(320);await close('inputs');
+  await click('#handoff');await width(320);await close('exports');
+  await width(1155);await click('#unknown');a.match(await text('#details'),/X9/);await close('report');
+  await q(row('104')).focus();await key('Enter');
+  await click('#evidence [value=A-2]');await q('#method').selectOption('exclude');
+  a.ok(!await q('#evidence [value=A-2]').isChecked());
+  await click('#evidence [value=A-2]');a.equal(await q('#method').inputValue(),'use');
+  await decide('','');
+  a.match(await text('#editMessage'),/两个字符/);
+  await decide('','终点纸记 <b>已核</b>');
+  a.equal(await places('104'),'4');a.equal(await places('016'),'1');a.equal(await q('#decision b').count(),0);
+  a.match(await text('#basis'),/未保存/);
+  await decide('reset','来源有误');a.equal(await places('104'),'1、4');a.equal(await places('016'),'1–2');
+  await click('#log');a.match(await text('#details'),/撤回决定/);a.equal(await q('#details article').count(),2);await close('report');
+  await click(row('090'));await q('#method').selectOption('paper');await fill('#paper','08:59:00');await decide('','纸记二');
+  a.match(await text('#editMessage'),/不早于/);await fill('#paper','09:02:04.1234');await click('#decide');
+  a.match(await text('#editMessage'),/不早于/);await fill('#paper','09:02:04');await click('#decide');
+  a.equal(await places('090'),'1');a.equal(await text('#nRank'),'5 / 7');
+  await q('#filter').selectOption('handled');a.equal(await q('#rows button').count(),1);
+  await decide('exclude','批次有误');a.equal(await text('#nRank'),'4 / 7');
+  await click('#handoff');
+  const summary=await download('summary'),evidence=await download('evidenceCSV'),history=await download('actionsCSV');
+  a.equal(summary.trim().split('\r\n').length,8);a.match(summary,/"'007"/);
+  a.equal(evidence.trim().split('\r\n').length,13);a.match(evidence,/X9/);
+  a.equal(history.trim().split('\r\n').length,5);a.match(history,/终点纸记/);
+  for(const csv of [summary,evidence,history]){a.match(csv,/模拟数据/);a.doesNotMatch(csv,/已核实/);}
+  a.ok(!await q('#saved').isVisible());
+  const saved=await download('save');
+  a.equal(JSON.parse(saved).actions.length,4);await click('#saved');await close('exports');
+  a.doesNotMatch(await text('#basis'),/未保存/);
+  await click('#unfilter');await fill('#query','aaa');a.ok(await q('#empty').isVisible());
+  await click('#unfilter');await click('#open');await q('#clockOK').uncheck();await click('#apply');
+  a.equal(await text('#nRank'),'0 / 7');a.match(await text('#log'),/4/);
+  await click('#open');await q('#clockOK').check();await click('#apply');a.equal(await text('#nRank'),'4 / 7');
+  await click('#clear');await close('deleteBox');a.equal(await text('#nRank'),'4 / 7');await click('#clear');await click('#erase');
+  a.equal(await text('#nRank'),'0 / 0');a.equal(await q('#evidence label').count(),0);a.equal(await text('#bib'),'');
+  a.doesNotMatch((await q('main,dialog').allTextContents()).join(''),/X9|终点纸记/);
+  await click('#handoff');a.ok(await q('#save').isDisabled());await file('project',saved);
+  await q('#exports').waitFor({state:'hidden'});a.equal(await text('#nRank'),'4 / 7');
+  a.equal(await text('#log'),'处理记录 4');await click('#handoff');await click('#restore');
+  a.match(await text('#exportMessage'),/先确认/);
+  await q('#replaceProject').check();await file('project','{"format":"abc"}');
+  await q('#exportMessage').filter({hasText:'未替换'}).waitFor();await close('exports');a.equal(await text('#log'),'处理记录 4');
+  await click('#open');await click('#fresh');await fill('#waves','甲,08:00:00');await fill('#roster','007,丙');
+  await click('#apply');a.match(await text('#inputMessage'),/替换/);
+  await q('#replace').check();await click('#apply');a.match(await text('#inputMessage'),/找不到/);
+  await fill('#roster','007,甲');a.ok(!await q('#replace').isChecked());
+  await file('primaryFile',[0xc0,0xaf]);await q('#primaryState').filter({hasText:'UTF-8'}).waitFor();
+  a.equal(await q('#primary').inputValue(),'');a.ok(await q('#apply').isDisabled());
+  await click('#sources .source:nth-child(3) button');a.ok(await q('#apply').isEnabled());
+  await close('inputs');a.equal(await text('#log'),'处理记录 4');
+  // Finish a read only after the modal has been cancelled and reopened.
+  async function delayRead(){
+    await page.evaluate(()=>{
+      const read=File.prototype.arrayBuffer;
+      File.prototype.arrayBuffer=function(){
+        File.prototype.arrayBuffer=read;
+        return new Promise(resolve=>{window.finishRead=()=>resolve(read.call(this));});
+      };
+    });
+  }
+  const complete=async()=>page.evaluate(async()=>{
+    window.finishRead();delete window.finishRead;
+    await new Promise(resolve=>setTimeout(resolve,80));
+  });
+  await click('#open');await delayRead();await file('rosterFile','ZZ,甲');
+  a.ok(await q('#apply').isDisabled());await close('inputs');await click('#open');await complete();
+  a.match(await q('#roster').inputValue(),/104,甲/);await close('inputs');
+  await click('#handoff');await q('#replaceProject').check();await delayRead();
+  await file('project',JSON.stringify({...JSON.parse(saved),actions:[]}));
+  a.ok(await q('#restore').isDisabled());await close('exports');await click('#handoff');await complete();
+  a.ok(await q('#exports').isVisible());a.equal(await text('#log'),'处理记录 4');await close('exports');
+  await click('#open');await click('#fresh');
+  await fill('#waves','甲,08:00:00');await fill('#roster','007,甲\nB,甲');
+  await fill('#primary','007,09:00:01\nB,09:00:02');
+  await fill('#backup','B,09:00:02\n007,09:00:01.0\n\t');
+  await q('#clockOK').check();await q('#replace').check();await click('#apply');
+  a.match(await text('#warning'),/有效读数完全相同/);a.equal(await q('.pill.equal').count(),0);
+  a.equal(await text('#unknown'),'未归号 1');
+  await click('#open');await click('#fresh');
+  await fill('#waves','甲,08:00:00');await fill('#roster',Array.from({length:23},(_,i)=>i+',甲').join('\n'));
+  const times=Array.from({length:13},(_,i)=>'0\t09:00:'+String(i).padStart(2,'0')).join('\n');
+  await file('primaryFile',times);await q('#primaryState').filter({hasText:'已读入'}).waitFor();
+  await q('#replace').check();await q('#clockOK').check();await click('#apply');
+  a.equal(await text('#nRank'),'1 / 23');a.equal(await q('#rows button').count(),20);
+  await click('#next');a.equal(await q('#rows button').count(),3);await click('#prev');
+  await click('#scanNext');await click('#evidence [value=A-7]');await click('#scanNext');
+  a.equal(await q('#evidence label').count(),1);await decide('','纸本确认');
+  a.match(await text('#decision'),/A-7/);a.equal(await text('#log'),'处理记录 1');
+  await click('#open');await click('#fresh');
+  const wave='长'.repeat(64),longBib='A'.repeat(32);
+  await fill('#waves',wave+',00:00:00.000');
+  const n=10000,bib=i=>i===0?longBib:String(i);
+  await file('rosterFile',Array.from({length:n},(_,i)=>bib(i)+','+wave).join('\n'));
+  await q('#rosterState').filter({hasText:'已读入'}).waitFor();
+  await file('primaryFile',Array.from({length:n},(_,i)=>bib(i)+',23:59:59.999').join('\n'));
+  await q('#primaryState').filter({hasText:'已读入'}).waitFor();
+  await q('#replace').check();await q('#clockOK').check();await click('#apply');
+  a.equal(await text('#nRank'),'10000 / 10000');a.equal(await places(longBib),'1');a.match(await text('#page'),/500 页/);
+  await width(320);await width(921);await width(1160);
+  await fill('#query','9999');a.equal(await text('#bib'),'9999');
+  await click('#handoff');a.equal((await download('summary')).trim().split('\r\n').length,10001);
+  const large=await download('save');a.equal(JSON.parse(large).inputs.roster.split('\n').length,n);
+  await close('exports');
+  await click('#clear');await click('#erase');
+  a.ok(original.equals(fs.readFileSync(artifact))&&original.equals(fs.readFileSync(dist)));
+  console.log('PASS gunclock isolated artifact, ranks, evidence, history, keyboard, mobile, input and export');
+}).catch(e=>{console.error(e);process.exitCode=1;});
